@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宠物健康记录</title>
+<style>
+:root{--primary:#4a90d9;--primary-dark:#3577bd;--bg:#f5f7fa;--card:#fff;--text:#2c3e50;--text-light:#7f8c9a;--border:#e6ebf1;--danger:#e74c3c;--warn:#f39c12;--ok:#27ae60;--radius:12px;--shadow:0 2px 8px rgba(0,0,0,.06);}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;padding-bottom:80px;}
+.topbar{position:sticky;top:0;z-index:100;background:var(--card);display:flex;border-bottom:1px solid var(--border);}
+.topbar button{flex:1;padding:13px 0;border:none;background:none;font-size:15px;color:var(--text-light);cursor:pointer;font-weight:500;border-bottom:2px solid transparent;transition:.2s;}
+.topbar button.active{color:var(--primary);border-bottom-color:var(--primary);}
+.container{max-width:720px;margin:0 auto;padding:14px;}
+.page{display:none;}
+.page.active{display:block;}
+.reminder-bar{background:#fff8e6;border:1px solid #ffe0a3;border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font-size:13px;color:#8a6d1f;}
+.reminder-bar .item{display:flex;justify-content:space-between;padding:3px 0;}
+.reminder-bar .item b{color:var(--warn);}
+.pet-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:14px;}
+.pet-card:active{transform:scale(.985);}
+.pet-avatar{width:54px;height:54px;border-radius:50%;background:#eef4fb;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;}
+.pet-info{flex:1;min-width:0;}
+.pet-name{font-size:17px;font-weight:600;margin-bottom:2px;}
+.pet-sub{font-size:12.5px;color:var(--text-light);}
+.pet-meta{font-size:12.5px;color:var(--text-light);margin-top:4px;}
+.pet-meta .tag{display:inline-block;background:#eef4fb;color:var(--primary);border-radius:6px;padding:1px 7px;margin-right:5px;font-size:11.5px;}
+.pet-meta .tag.warn{background:#fff3e0;color:var(--warn);}
+.pet-meta .tag.ok{background:#e8f8ef;color:var(--ok);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:10px;border:none;font-size:14px;font-weight:500;cursor:pointer;transition:.15s;}
+.btn-primary{background:var(--primary);color:#fff;}
+.btn-primary:active{background:var(--primary-dark);}
+.btn-ghost{background:#eef4fb;color:var(--primary);}
+.btn-danger{background:#fdecea;color:var(--danger);}
+.btn-sm{padding:6px 12px;font-size:13px;}
+.btn-block{width:100%;}
+.fab{position:fixed;right:18px;bottom:22px;z-index:90;width:56px;height:56px;border-radius:50%;background:var(--primary);color:#fff;font-size:28px;border:none;box-shadow:0 4px 14px rgba(74,144,217,.45);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.fab:active{background:var(--primary-dark);}
+.form-group{margin-bottom:12px;}
+.form-group label{display:block;font-size:13px;color:var(--text-light);margin-bottom:5px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-size:15px;background:#fff;color:var(--text);font-family:inherit;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--primary);}
+.form-row{display:flex;gap:10px;}
+.form-row .form-group{flex:1;}
+.btn-group{display:flex;flex-wrap:wrap;gap:8px;}
+.btn-group button{padding:8px 14px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font-size:13.5px;cursor:pointer;}
+.btn-group button.selected{background:var(--primary);color:#fff;border-color:var(--primary);}
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;display:none;align-items:flex-end;justify-content:center;}
+.modal-mask.show{display:flex;}
+.modal{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:18px 18px 26px;}
+@media(min-width:600px){.modal-mask{align-items:center;}.modal{border-radius:18px;}}
+.modal-title{font-size:17px;font-weight:600;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;}
+.modal-close{background:none;border:none;font-size:22px;color:var(--text-light);cursor:pointer;line-height:1;}
+.section{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px;}
+.section-title{font-size:15px;font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;}
+.record-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;}
+.record-item:last-child{border-bottom:none;}
+.record-item .date{color:var(--text-light);font-size:12.5px;flex-shrink:0;margin-left:10px;}
+.record-item .del{color:var(--danger);background:none;border:none;cursor:pointer;font-size:16px;padding:0 4px;}
+.timeline{position:relative;padding-left:26px;}
+.timeline::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--border);}
+.tl-item{position:relative;margin-bottom:12px;}
+.tl-icon{position:absolute;left:-26px;top:0;width:20px;height:20px;border-radius:50%;background:#eef4fb;display:flex;align-items:center;justify-content:center;font-size:11px;}
+.tl-body{background:var(--bg);border-radius:9px;padding:9px 12px;font-size:13.5px;}
+.tl-body .tl-date{font-size:11.5px;color:var(--text-light);margin-bottom:2px;}
+.chart-wrap{width:100%;overflow:hidden;}
+.chart-wrap svg{width:100%;height:auto;display:block;}
+.empty{text-align:center;color:var(--text-light);padding:36px 0;font-size:14px;}
+.detail-header{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.detail-header .back{background:none;border:none;font-size:20px;color:var(--primary);cursor:pointer;padding:0 4px;}
+.quick-fill{background:#eef4fb;border:none;color:var(--primary);border-radius:7px;padding:4px 10px;font-size:12.5px;cursor:pointer;margin-top:5px;}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(44,62,80,.92);color:#fff;padding:9px 18px;border-radius:20px;font-size:13.5px;z-index:300;opacity:0;transition:.25s;pointer-events:none;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <button data-page="home" class="active">🏠 首页</button>
+  <button data-page="timeline">📅 时间轴</button>
+  <button data-page="data">💾 数据</button>
+</div>
+
+<div class="page active" id="page-home">
+  <div class="container">
+    <div id="reminderBar"></div>
+    <div id="petList"></div>
+    <button class="btn btn-ghost btn-block" onclick="openPetForm()">＋ 添加宠物</button>
+  </div>
+</div>
+
+<div class="page" id="page-timeline">
+  <div class="container">
+    <div class="form-group">
+      <label>选择宠物</label>
+      <select id="timelinePetSelect" onchange="renderTimeline()"></select>
+    </div>
+    <div id="timelineContent"></div>
+  </div>
+</div>
+
+<div class="page" id="page-data">
+  <div class="container">
+    <div class="section">
+      <div class="section-title">数据管理</div>
+      <p style="font-size:13px;color:var(--text-light);margin-top:0;">所有数据保存在本机浏览器中。建议定期导出备份。</p>
+      <button class="btn btn-primary btn-block" style="margin-bottom:10px;" onclick="exportData()">⬇ 导出 JSON 备份</button>
+      <button class="btn btn-ghost btn-block" style="margin-bottom:10px;" onclick="document.getElementById('importFile').click()">⬆ 导入 JSON 恢复</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+      <button class="btn btn-danger btn-block" onclick="clearData()">🗑 清空所有数据</button>
+    </div>
+    <div class="section">
+      <div class="section-title">数据统计</div>
+      <div id="dataStats" style="font-size:13.5px;color:var(--text-light);"></div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-detail">
+  <div class="container" id="detailContent"></div>
+</div>
+
+<button class="fab" id="fabBtn" onclick="openQuickRecord()">＋</button>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'petHealthData';
+
+function emptyData(){
+  return {pets:[],weights:[],diets:[],excretions:[],vaccines:[],deworms:[],visits:[],medications:[]};
+}
+function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return emptyData();
+    return Object.assign(emptyData(), JSON.parse(raw));
+  }catch(e){ console.error(e); return emptyData(); }
+}
+let DB = loadData();
+function saveData(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); }
+  catch(e){ toast('保存失败：存储空间可能已满'); }
+}
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),1800);
+}
+function daysBetween(a,b){ return Math.round((new Date(b)-new Date(a))/86400000); }
+function fmtNum(n,d=1){ return (n===null||n===undefined||isNaN(n))?'-':Number(n).toFixed(d); }
+function getPet(id){ return DB.pets.find(p=>p.id===id); }
+function escapeHtml(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function switchPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.topbar button').forEach(b=>b.classList.remove('active'));
+  if(name==='detail'){
+    document.getElementById('page-detail').classList.add('active');
+  }else{
+    document.getElementById('page-'+name).classList.add('active');
+    const btn=document.querySelector(`.topbar button[data-page="${name}"]`);
+    if(btn) btn.classList.add('active');
+  }
+  document.getElementById('fabBtn').style.display=(name==='detail')?'none':'flex';
+  if(name==='home') renderHome();
+  if(name==='timeline') renderTimeline();
+  if(name==='data') renderDataStats();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.topbar button').forEach(b=>{ b.onclick=()=>switchPage(b.dataset.page); });
+
+function openModal(html){
+  document.getElementById('modalBox').innerHTML=html;
+  document.getElementById('modalMask').classList.add('show');
+}
+function closeModal(){
+  document.getElementById('modalMask').classList.remove('show');
+}
+document.getElementById('modalMask').addEventListener('click',e=>{
+  if(e.target.id==='modalMask') closeModal();
+});
+
+function renderHome(){ renderReminderBar(); renderPetList(); }
+
+function renderReminderBar(){
+  const bar=document.getElementById('reminderBar');
+  const items=[]; const now=today();
+
+  DB.vaccines.forEach(v=>{
+    if(!v.nextDue) return;
+    const diff=daysBetween(now,v.nextDue); const pet=getPet(v.petId); if(!pet) return;
+    if(diff<0) items.push(`<div class="item"><span>⚠ ${escapeHtml(pet.name)} 的疫苗「${escapeHtml(v.type)}」已过期 ${-diff} 天</span><b>${v.nextDue}</b></div>`);
+    else if(diff<=7) items.push(`<div class="item"><span>💉 ${escapeHtml(pet.name)} 的疫苗「${escapeHtml(v.type)}」还有 ${diff} 天到期</span><b>${v.nextDue}</b></div>`);
+  });
+  DB.deworms.forEach(d=>{
+    if(!d.nextDue) return;
+    const diff=daysBetween(now,d.nextDue); const pet=getPet(d.petId); if(!pet) return;
+    if(diff<0) items.push(`<div class="item"><span>⚠ ${escapeHtml(pet.name)} 的驱虫已过期 ${-diff} 天</span><b>${d.nextDue}</b></div>`);
+    else if(diff<=7) items.push(`<div class="item"><span>🐛 ${escapeHtml(pet.name)} 的驱虫还有 ${diff} 天到期</span><b>${d.nextDue}</b></div>`);
+  });
+  DB.pets.forEach(p=>{
+    if(!p.weightRemind||p.weightRemind==='off') return;
+    const last=DB.weights.filter(w=>w.petId===p.id).sort((a,b)=>b.date.localeCompare(a.date))[0];
+    const interval=p.weightRemind==='weekly'?7:14;
+    if(!last) items.push(`<div class="item"><span>⚖ ${escapeHtml(p.name)} 还没有体重记录</span><b>立即记录</b></div>`);
+    else{
+      const diff=daysBetween(last.date,now);
+      if(diff>=interval) items.push(`<div class="item"><span>⚖ ${escapeHtml(p.name)} 距上次测体重已 ${diff} 天</span><b>该测了</b></div>`);
+    }
+  });
+
+  bar.innerHTML = items.length ? `<div class="reminder-bar">${items.join('')}</div>` : '';
+}
+
+function renderPetList(){
+  const list=document.getElementById('petList');
+  if(DB.pets.length===0){ list.innerHTML='<div class="empty">还没有宠物，点击下方按钮添加 🐾</div>'; return; }
+  list.innerHTML=DB.pets.map(p=>{
+    const weights=DB.weights.filter(w=>w.petId===p.id).sort((a,b)=>b.date.localeCompare(a.date));
+    const latest=weights[0];
+    const recordedToday=weights.some(w=>w.date===today());
+    const vac=DB.vaccines.filter(v=>v.petId===p.id&&v.nextDue).sort((a,b)=>b.nextDue.localeCompare(a.nextDue))[0];
+    const dew=DB.deworms.filter(d=>d.petId===p.id&&d.nextDue).sort((a,b)=>b.nextDue.localeCompare(a.nextDue))[0];
+
+    let meta='';
+    if(latest){
+      meta+=`<span class="tag">体重 ${fmtNum(latest.weight)}kg</span>`;
+      if(p.targetWeight){
+        const diff=latest.weight-p.targetWeight;
+        meta+=`<span class="tag ${Math.abs(diff)<=0.3?'ok':'warn'}">${diff>0?'+':''}${fmtNum(diff)}kg</span>`;
+      }
+    }else meta+='<span class="tag">暂无体重</span>';
+    meta+=recordedToday?'<span class="tag ok">今日已记录</span>':'<span class="tag warn">今日未记录</span>';
+
+    const now=today();
+    if(vac&&vac.nextDue){ const d=daysBetween(now,vac.nextDue); if(d<=7) meta+=`<span class="tag warn">疫苗${d<0?'过期':d+'天到期'}</span>`; }
+    if(dew&&dew.nextDue){ const d=daysBetween(now,dew.nextDue); if(d<=7) meta+=`<span class="tag warn">驱虫${d<0?'过期':d+'天到期'}</span>`; }
+
+    const emoji=p.species==='猫'?'🐱':'🐶';
+    return `<div class="pet-card" onclick="openPetDetail('${p.id}')">
+      <div class="pet-avatar">${emoji}</div>
+      <div class="pet-info">
+        <div class="pet-name">${escapeHtml(p.name)}</div>
+        <div class="pet-sub">${escapeHtml(p.breed||p.species)}${p.sex?' · '+p.sex:''}${p.neutered==='已绝育'?' · 已绝育':''}</div>
+        <div class="pet-meta">${meta}</div>
+      </div>
+      <div style="font-size:20px;color:var(--text-light);">›</div>
+    </div>`;
+  }).join('');
+}
+
+function openPetForm(petId){
+  const p=petId?getPet(petId):null;
+  openModal(`
+    <div class="modal-title">${p?'编辑宠物':'添加宠物'}<button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>名字 *</label><input id="pf_name" value="${p?escapeHtml(p.name):''}"></div>
+      <div class="form-group"><label>物种</label>
+        <select id="pf_species">
+          <option value="猫" ${p&&p.species==='猫'?'selected':''}>猫</option>
+          <option value="狗" ${p&&p.species==='狗'?'selected':''}>狗</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>品种</label><input id="pf_breed" value="${p?escapeHtml(p.breed||''):''}"></div>
+      <div class="form-group"><label>性别</label>
+        <select id="pf_sex">
+          <option value="">未填</option>
+          <option value="公" ${p&&p.sex==='公'?'selected':''}>公</option>
+          <option value="母" ${p&&p.sex==='母'?'selected':''}>母</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>绝育状态</label>
+        <select id="pf_neutered">
+          <option value="">未填</option>
+          <option value="已绝育" ${p&&p.neutered==='已绝育'?'selected':''}>已绝育</option>
+          <option value="未绝育" ${p&&p.neutered==='未绝育'?'selected':''}>未绝育</option>
+        </select>
+      </div>
+      <div class="form-group"><label>生日</label><input id="pf_birthday" type="date" value="${p&&p.birthday?p.birthday:''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>目标体重 (kg)</label><input id="pf_target" type="number" step="0.1" value="${p&&p.targetWeight?p.targetWeight:''}"></div>
+      <div class="form-group"><label>体重测量提醒</label>
+        <select id="pf_wremind">
+          <option value="off" ${!p||p.weightRemind==='off'?'selected':''}>不提醒</option>
+          <option value="weekly" ${p&&p.weightRemind==='weekly'?'selected':''}>每周</option>
+          <option value="biweekly" ${p&&p.weightRemind==='biweekly'?'selected':''}>每两周</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group"><label>过敏/慢性病史</label><textarea id="pf_allergies" rows="2">${p?escapeHtml(p.allergies||''):''}</textarea></div>
+    <div class="form-group"><label>备注</label><textarea id="pf_note" rows="2">${p?escapeHtml(p.note||''):''}</textarea></div>
+    <button class="btn btn-primary btn-block" onclick="savePet('${petId||''}')">保存</button>
+  `);
+}
+
+function savePet(petId){
+  const name=document.getElementById('pf_name').value.trim();
+  if(!name){ toast('请填写名字'); return; }
+  const data={
+    name,
+    species:document.getElementById('pf_species').value,
+    breed:document.getElementById('pf_breed').value.trim(),
+    sex:document.getElementById('pf_sex').value,
+    neutered:document.getElementById('pf_neutered').value,
+    birthday:document.getElementById('pf_birthday').value,
+    targetWeight:parseFloat(document.getElementById('pf_target').value)||null,
+    weightRemind:document.getElementById('pf_wremind').value,
+    allergies:document.getElementById('pf_allergies').value.trim(),
+    note:document.getElementById('pf_note').value.trim()
+  };
+  if(petId){ Object.assign(getPet(petId),data); }
+  else{ DB.pets.push(Object.assign({id:uid()},data)); }
+  saveData(); closeModal();
+  if(currentPetId && petId===currentPetId) renderPetDetail(); else renderHome();
+  toast('已保存');
+}
+
+function deletePet(petId){
+  if(!confirm('确定删除该宠物及其所有记录？此操作不可恢复。')) return;
+  DB.pets=DB.pets.filter(p=>p.id!==petId);
+  Object.keys(DB).forEach(k=>{
+    if(Array.isArray(DB[k])&&k!=='pets') DB[k]=DB[k].filter(r=>r.petId!==petId);
+  });
+  saveData(); switchPage('home'); toast('已删除');
+}
+
+let currentPetId=null;
+function openPetDetail(petId){ currentPetId=petId; switchPage('detail'); renderPetDetail(); }
+
+function renderPetDetail(){
+  const p=getPet(currentPetId);
+  if(!p){ switchPage('home'); return; }
+  const el=document.getElementById('detailContent');
+  const weights=DB.weights.filter(w=>w.petId===p.id).sort((a,b)=>a.date.localeCompare(b.date));
+  const latest=weights[weights.length-1];
+  const emoji=p.species==='猫'?'🐱':'🐶';
+
+  let overview='';
+  if(latest){
+    const diffTarget=p.targetWeight?latest.weight-p.targetWeight:null;
+    const last7=weights.filter(w=>daysBetween(w.date,today())<=7);
+    const avg7=last7.length?last7.reduce((s,w)=>s+w.weight,0)/last7.length:null;
+    overview=`<div style="font-size:13px;color:var(--text-light);">最新体重 <b style="font-size:18px;color:var(--text);">${fmtNum(latest.weight)}kg</b> (${latest.date})</div>
+      <div style="font-size:13px;color:var(--text-light);margin-top:4px;">
+        ${diffTarget!==null?`目标 ${fmtNum(p.targetWeight)}kg，偏差 ${diffTarget>0?'+':''}${fmtNum(diffTarget)}kg`:'未设目标体重'}
+        ${avg7!==null?` · 7日均值 ${fmtNum(avg7)}kg`:''}
+      </div>`;
+  }else overview='<div style="font-size:13px;color:var(--text-light);">还没有体重记录</div>';
+
+  el.innerHTML=`
+    <div class="detail-header">
+      <button class="back" onclick="switchPage('home')">‹</button>
+      <div class="pet-avatar">${emoji}</div>
+      <div style="flex:1;">
+        <div class="pet-name">${escapeHtml(p.name)}</div>
+        <div class="pet-sub">${escapeHtml(p.breed||p.species)}${p.birthday?' · 生日 '+p.birthday:''}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="openPetForm('${p.id}')">编辑</button>
+    </div>
+    ${p.allergies?`<div class="section"><div class="section-title">过敏/慢性病史</div><div style="font-size:13.5px;">${escapeHtml(p.allergies)}</div></div>`:''}
+    <div class="section">
+      <div class="section-title">体重概览 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('weight')">＋ 记录</button></div>
+      ${overview}
+      <div class="chart-wrap" id="weightChart"></div>
+    </div>
+    <div class="section"><div class="section-title">体重记录 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('weight')">＋</button></div><div id="weightList"></div></div>
+    <div class="section"><div class="section-title">饮食记录 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('diet')">＋</button></div><div id="dietList"></div></div>
+    <div class="section"><div class="section-title">排泄记录 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('excretion')">＋</button></div><div id="excretionList"></div></div>
+    <div class="section"><div class="section-title">疫苗 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('vaccine')">＋</button></div><div id="vaccineList"></div></div>
+    <div class="section"><div class="section-title">驱虫 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('deworm')">＋</button></div><div id="dewormList"></div></div>
+    <div class="section"><div class="section-title">就诊记录 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('visit')">＋</button></div><div id="visitList"></div></div>
+    <div class="section"><div class="section-title">用药记录 <button class="btn btn-ghost btn-sm" onclick="openQuickRecord('medication')">＋</button></div><div id="medicationList"></div></div>
+    <button class="btn btn-danger btn-block" style="margin-top:8px;" onclick="deletePet('${p.id}')">删除此宠物</button>
+  `;
+
+  drawWeightChart(weights,p.targetWeight);
+  renderWeightList(weights);
+  renderDietList(); renderExcretionList(); renderVaccineList();
+  renderDewormList(); renderVisitList(); renderMedicationList();
+}
+
+function drawWeightChart(weights,targetWeight){
+  const wrap=document.getElementById('weightChart'); if(!wrap) return;
+  if(weights.length===0){ wrap.innerHTML='<div style="text-align:center;color:var(--text-light);font-size:13px;padding:20px 0;">暂无数据</div>'; return; }
+  const W=600,H=220,padL=44,padR=16,padT=16,padB=28;
+  const vals=weights.map(w=>w.weight); if(targetWeight) vals.push(targetWeight);
+  let min=Math.min(...vals),max=Math.max(...vals);
+  if(max-min<0.5){max+=0.3;min-=0.3;}
+  const range=max-min; min-=range*0.1; max+=range*0.1;
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const x=i=>weights.length===1?padL+plotW/2:padL+plotW*i/(weights.length-1);
+  const y=v=>padT+plotH*(1-(v-min)/(max-min));
+
+  let grid='';
+  for(let i=0;i<=4;i++){
+    const v=min+(max-min)*i/4, yy=y(v);
+    grid+=`<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#eef1f5" stroke-width="1"/>`;
+    grid+=`<text x="${padL-6}" y="${yy+4}" font-size="10" fill="#9aa7b4" text-anchor="end">${v.toFixed(1)}</text>`;
+  }
+  const points=weights.map((w,i)=>`${x(i)},${y(w.weight)}`).join(' ');
+  const line=`<polyline points="${points}" fill="none" stroke="#4a90d9" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const dots=weights.map((w,i)=>`<circle cx="${x(i)}" cy="${y(w.weight)}" r="4" fill="#fff" stroke="#4a90d9" stroke-width="2.5"/>`).join('');
+  let targetLine='';
+  if(targetWeight){
+    const ty=y(targetWeight);
+    targetLine=`<line x1="${padL}" y1="${ty}" x2="${W-padR}" y2="${ty}" stroke="#27ae60" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <text x="${W-padR-4}" y="${ty-5}" font-size="10" fill="#27ae60" text-anchor="end">目标 ${targetWeight}kg</text>`;
+  }
+  let xlabels=''; const step=Math.max(1,Math.ceil(weights.length/5));
+  weights.forEach((w,i)=>{ if(i%step===0||i===weights.length-1) xlabels+=`<text x="${x(i)}" y="${H-8}" font-size="9.5" fill="#9aa7b4" text-anchor="middle">${w.date.slice(5)}</text>`; });
+
+  wrap.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${grid}${targetLine}${line}${dots}${xlabels}</svg>`;
+}
+
+function renderWeightList(weights){
+  const el=document.getElementById('weightList'); if(!el) return;
+  if(weights.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  const sorted=[...weights].sort((a,b)=>b.date.localeCompare(a.date));
+  el.innerHTML=sorted.map((w,i)=>{
+    const prev=sorted[i+1]; let diffHtml='';
+    if(prev){ const d=w.weight-prev.weight; diffHtml=` <span style="color:${d>0?'#e67e22':d<0?'#27ae60':'#7f8c9a'};font-size:12px;">(${d>0?'+':''}${d.toFixed(2)})</span>`; }
+    return `<div class="record-item"><span>${fmtNum(w.weight)}kg${diffHtml}${w.bcs?' · BCS '+w.bcs:''}${w.note?' · '+escapeHtml(w.note):''}</span>
+      <span><span class="date">${w.date}</span><button class="del" onclick="delRecord('weights','${w.id}')">×</button></span></div>`;
+  }).join('');
+}
+/* ---------- 饮食记录 ---------- */
+function renderDietList(){
+  const el=document.getElementById('dietList'); if(!el) return;
+  const list=DB.diets.filter(d=>d.petId===currentPetId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  el.innerHTML=list.map(d=>`<div class="record-item">
+    <span>${escapeHtml(d.foodType||'')} ${d.amount?d.amount+'g':''}${d.water?` · 水${d.water}ml`:''}${d.note?` · ${escapeHtml(d.note)}`:''}</span>
+    <span><span class="date">${d.date}</span><button class="del" onclick="delRecord('diets','${d.id}')">×</button></span>
+  </div>`).join('');
+}
+
+/* ---------- 排泄记录 ---------- */
+function renderExcretionList(){
+  const el=document.getElementById('excretionList'); if(!el) return;
+  const list=DB.excretions.filter(d=>d.petId===currentPetId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  const scoreMap={normal:'正常',soft:'偏软',loose:'稀',hard:'干硬'};
+  el.innerHTML=list.map(d=>{
+    const parts=[];
+    if(d.poopCount) parts.push(`便便${d.poopCount}次`);
+    if(d.poopScore) parts.push(scoreMap[d.poopScore]||d.poopScore);
+    if(d.poopColor) parts.push('颜色:'+d.poopColor);
+    if(d.urineFlags&&d.urineFlags.length) parts.push('尿:'+d.urineFlags.join('/'));
+    if(d.vomitCount) parts.push(`呕吐${d.vomitCount}次${d.vomitNote?'('+escapeHtml(d.vomitNote)+')':''}`);
+    if(d.note) parts.push(escapeHtml(d.note));
+    return `<div class="record-item"><span>${parts.join(' · ')||'—'}</span>
+      <span><span class="date">${d.date}</span><button class="del" onclick="delRecord('excretions','${d.id}')">×</button></span></div>`;
+  }).join('');
+}
+
+/* ---------- 疫苗 ---------- */
+function renderVaccineList(){
+  const el=document.getElementById('vaccineList'); if(!el) return;
+  const list=DB.vaccines.filter(v=>v.petId===currentPetId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  el.innerHTML=list.map(v=>`<div class="record-item">
+    <span>${escapeHtml(v.type||'疫苗')}${v.hospital?' · '+escapeHtml(v.hospital):''}${v.nextDue?' · 下次 '+v.nextDue:''}${v.note?' · '+escapeHtml(v.note):''}</span>
+    <span><span class="date">${v.date}</span><button class="del" onclick="delRecord('vaccines','${v.id}')">×</button></span>
+  </div>`).join('');
+}
+
+/* ---------- 驱虫 ---------- */
+function renderDewormList(){
+  const el=document.getElementById('dewormList'); if(!el) return;
+  const list=DB.deworms.filter(d=>d.petId===currentPetId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  el.innerHTML=list.map(d=>`<div class="record-item">
+    <span>${escapeHtml(d.type||'驱虫')}${d.drug?' · '+escapeHtml(d.drug):''}${d.nextDue?' · 下次 '+d.nextDue:''}${d.note?' · '+escapeHtml(d.note):''}</span>
+    <span><span class="date">${d.date}</span><button class="del" onclick="delRecord('deworms','${d.id}')">×</button></span>
+  </div>`).join('');
+}
+
+/* ---------- 就诊 ---------- */
+function renderVisitList(){
+  const el=document.getElementById('visitList'); if(!el) return;
+  const list=DB.visits.filter(v=>v.petId===currentPetId).sort((a,b)=>b.date.localeCompare(a.date));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  el.innerHTML=list.map(v=>{
+    const parts=[];
+    if(v.hospital) parts.push(escapeHtml(v.hospital));
+    if(v.complaint) parts.push('主诉:'+escapeHtml(v.complaint));
+    if(v.diagnosis) parts.push('诊断:'+escapeHtml(v.diagnosis));
+    if(v.cost) parts.push('¥'+v.cost);
+    if(v.photo) parts.push('<a href="'+v.photo+'" target="_blank" style="color:var(--primary);">查看图片</a>');
+    return `<div class="record-item"><span>${parts.join(' · ')||'—'}</span>
+      <span><span class="date">${v.date}</span><button class="del" onclick="delRecord('visits','${v.id}')">×</button></span></div>`;
+  }).join('');
+}
+
+/* ---------- 用药 ---------- */
+function renderMedicationList(){
+  const el=document.getElementById('medicationList'); if(!el) return;
+  const list=DB.medications.filter(m=>m.petId===currentPetId).sort((a,b)=>b.startDate.localeCompare(a.startDate));
+  if(list.length===0){ el.innerHTML='<div class="empty" style="padding:16px 0;">暂无记录</div>'; return; }
+  el.innerHTML=list.map(m=>`<div class="record-item">
+    <span>${escapeHtml(m.drug||'')}${m.dose?' '+escapeHtml(m.dose):''}${m.frequency?' · '+escapeHtml(m.frequency):''}${m.endDate?' · 至'+m.endDate:''}${m.purpose?' · '+escapeHtml(m.purpose):''}</span>
+    <span><span class="date">${m.startDate}</span><button class="del" onclick="delRecord('medications','${m.id}')">×</button></span>
+  </div>`).join('');
+}
+
+/* ============================================================
+   快速记录入口
+   ============================================================ */
+function openQuickRecord(type){
+  if(DB.pets.length===0){ toast('请先添加宠物'); return; }
+  // 如果有当前宠物则默认选中，否则让用户选
+  const defaultPet=currentPetId&&getPet(currentPetId)?currentPetId:DB.pets[0].id;
+  const petOptions=DB.pets.map(p=>`<option value="${p.id}" ${p.id===defaultPet?'selected':''}>${escapeHtml(p.name)}</option>`).join('');
+  const petSelect=`<div class="form-group"><label>宠物</label><select id="qr_pet">${petOptions}</select></div>`;
+
+  const typeMap={weight:'体重',diet:'饮食',excretion:'排泄',vaccine:'疫苗',deworm:'驱虫',visit:'就诊',medication:'用药'};
+  // 未指定类型时，先让用户选类型
+  if(!type){
+    openModal(`
+      <div class="modal-title">快速记录<button class="modal-close" onclick="closeModal()">×</button></div>
+      ${petSelect}
+      <div class="btn-group" style="margin-bottom:8px;">
+        ${Object.keys(typeMap).map(k=>`<button onclick="openQuickRecord('${k}')">${typeMap[k]}</button>`).join('')}
+      </div>
+    `);
+    return;
+  }
+
+  let formHtml='';
+  if(type==='weight'){
+    formHtml=`
+      <div class="form-row">
+        <div class="form-group"><label>日期</label><input id="qr_date" type="date" value="${today()}"></div>
+        <div class="form-group"><label>体重 (kg) *</label><input id="qr_weight" type="number" step="0.01" autofocus></div>
+      </div>
+      <button class="quick-fill" onclick="fillLastWeight()">使用上次体重</button>
+      <div class="form-row" style="margin-top:10px;">
+        <div class="form-group"><label>体况评分 BCS (1-9)</label><input id="qr_bcs" type="number" min="1" max="9" step="1"></div>
+        <div class="form-group"><label>备注</label><input id="qr_note"></div>
+      </div>`;
+  }else if(type==='diet'){
+    formHtml=`
+      <div class="form-row">
+        <div class="form-group"><label>日期</label><input id="qr_date" type="date" value="${today()}"></div>
+        <div class="form-group"><label>食量 (g)</label><input id="qr_amount" type="number" step="1"></div>
+      </div>
+      <button class="quick-fill" onclick="fillLastAmount()">沿用上次食量</button>
+      <div class="form-row" style="margin-top:10px;">
+        <div class="form-group"><label>食物类型</label>
+          <select id="qr_foodType">
+            <option value="干粮">干粮</option><option value="湿粮">湿粮</option>
+            <option value="自制">自制</option><option value="零食">零食</option>
+          </select>
+        </div>
+        <div class="form-group"><label>饮水量 (ml)</label><input id="qr_water" type="number" step="1"></div>
+      </div>
+      <div class="form-group"><label>备注</label><input id="qr_note"></div>`;
+  }else if(type==='excretion'){
+    formHtml=`
+      <div class="form-group"><label>日期</label><input id="qr_date" type="date" value="${today()}"></div>
+      <div class="form-row">
+        <div class="form-group"><label>便便次数</label><input id="qr_poopCount" type="number" step="1"></div>
+        <div class="form-group"><label>颜色</label><input id="qr_poopColor" placeholder="如 棕/黄/黑"></div>
+      </div>
+      <div class="form-group"><label>便便性状</label>
+        <div class="btn-group" id="qr_poopScore">
+          <button onclick="selectBtn(this,'normal')">正常</button>
+          <button onclick="selectBtn(this,'soft')">偏软</button>
+          <button onclick="selectBtn(this,'loose')">稀</button>
+          <button onclick="selectBtn(this,'hard')">干硬</button>
+        </div>
+      </div>
+      <div class="form-group"><label>尿异常（可多选）</label>
+        <div class="btn-group" id="qr_urineFlags">
+          <button onclick="toggleBtn(this)">频尿</button>
+          <button onclick="toggleBtn(this)">血尿</button>
+          <button onclick="toggleBtn(this)">少尿</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>呕吐次数</label><input id="qr_vomitCount" type="number" step="1"></div>
+        <div class="form-group"><label>呕吐内容物</label><input id="qr_vomitNote"></div>
+      </div>
+      <div class="form-group"><label>备注</label><input id="qr_note"></div>`;
+  }else if(type==='vaccine'){
+    formHtml=`
+      <div class="form-group"><label>疫苗类型 *</label><input id="qr_type" placeholder="如 猫三联/狂犬"></div>
+      <div class="form-row">
+        <div class="form-group"><label>接种日期</label><input id="qr_date" type="date" value="${today()}"></div>
+        <div class="form-group"><label>下次到期</label><input id="qr_nextDue" type="date"></div>
+      </div>
+      <div class="form-group"><label>医院</label><input id="qr_hospital"></div>
+      <div class="form-group"><label>备注</label><input id="qr_note"></div>`;
+  }else if(type==='deworm'){
+    formHtml=`
+      <div class="form-group"><label>类型</label>
+        <select id="qr_type"><option value="体内">体内</option><option value="体外">体外</option><option value="体内+体外">体内+体外</option></select>
+      </div>
+      <div class="form-group"><label>药品名</label><input id="qr_drug"></div>
+      <div class="form-row">
+        <div class="form-group"><label>日期</label><input id="qr_date" type="date" value="${today()}"></div>
+        <div class="form-group"><label>下次到期</label><input id="qr_nextDue" type="date"></div>
+      </div>
+      <div class="form-group"><label>备注</label><input id="qr_note"></div>`;
+  }else if(type==='visit'){
+    formHtml=`
+      <div class="form-row">
+        <div class="form-group"><label>日期</label><input id="qr_date" type="date" value="${today()}"></div>
+        <div class="form-group"><label>医院</label><input id="qr_hospital"></div>
+      </div>
+      <div class="form-group"><label>主诉</label><input id="qr_complaint"></div>
+      <div class="form-group"><label>诊断</label><input id="qr_diagnosis"></div>
+      <div class="form-group"><label>处方</label><textarea id="qr_prescription" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>费用 (元)</label><input id="qr_cost" type="number" step="0.01"></div>
+        <div class="form-group"><label>备注</label><input id="qr_note"></div>
+      </div>
+      <div class="form-group"><label>图片（可选，≤300KB）</label><input id="qr_photo" type="file" accept="image/*" onchange="handlePhoto(event)"></div>`;
+  }else if(type==='medication'){
+    formHtml=`
+      <div class="form-group"><label>药名 *</label><input id="qr_drug"></div>
+      <div class="form-row">
+        <div class="form-group"><label>剂量</label><input id="qr_dose" placeholder="如 5mg"></div>
+        <div class="form-group"><label>频次</label><input id="qr_frequency" placeholder="如 每日2次"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>开始日期</label><input id="qr_startDate" type="date" value="${today()}"></div>
+        <div class="form-group"><label>结束日期</label><input id="qr_endDate" type="date"></div>
+      </div>
+      <div class="form-group"><label>目的</label><input id="qr_purpose"></div>`;
+  }
+
+  openModal(`
+    <div class="modal-title">记录${typeMap[type]}<button class="modal-close" onclick="closeModal()">×</button></div>
+    ${petSelect}
+    ${formHtml}
+    <button class="btn btn-primary btn-block" onclick="saveQuickRecord('${type}')">保存</button>
+  `);
+}
+
+/* ---------- 点选按钮辅助 ---------- */
+let selectedPoopScore=null;
+function selectBtn(btn,val){
+  selectedPoopScore=val;
+  const parent=btn.parentElement;
+  parent.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+function toggleBtn(btn){
+  btn.classList.toggle('selected');
+}
+function fillLastWeight(){
+  const petId=document.getElementById('qr_pet').value;
+  const last=DB.weights.filter(w=>w.petId===petId).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(last){ document.getElementById('qr_weight').value=last.weight; toast('已填入上次体重'); }
+  else toast('该宠物暂无体重记录');
+}
+function fillLastAmount(){
+  const petId=document.getElementById('qr_pet').value;
+  const last=DB.diets.filter(d=>d.petId===petId).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(last&&last.amount){ document.getElementById('qr_amount').value=last.amount; toast('已填入上次食量'); }
+  else toast('该宠物暂无饮食记录');
+}
+let pendingPhoto=null;
+function handlePhoto(e){
+  const file=e.target.files[0]; if(!file) return;
+  if(file.size>300*1024){ toast('图片过大，请小于300KB'); e.target.value=''; return; }
+  const reader=new FileReader();
+  reader.onload=ev=>{ pendingPhoto=ev.target.result; toast('图片已读取'); };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- 保存快速记录 ---------- */
+function saveQuickRecord(type){
+  const petId=document.getElementById('qr_pet').value;
+  if(!petId){ toast('请选择宠物'); return; }
+  const date=document.getElementById('qr_date')?document.getElementById('qr_date').value:today();
+  let rec={id:uid(),petId,date};
+
+  if(type==='weight'){
+    const w=parseFloat(document.getElementById('qr_weight').value);
+    if(!w){ toast('请输入体重'); return; }
+    rec.weight=w;
+    rec.bcs=parseInt(document.getElementById('qr_bcs').value)||null;
+    rec.note=document.getElementById('qr_note').value.trim();
+    DB.weights.push(rec);
+  }else if(type==='diet'){
+    rec.amount=parseFloat(document.getElementById('qr_amount').value)||null;
+    rec.foodType=document.getElementById('qr_foodType').value;
+    rec.water=parseFloat(document.getElementById('qr_water').value)||null;
+    rec.note=document.getElementById('qr_note').value.trim();
+    DB.diets.push(rec);
+  }else if(type==='excretion'){
+    rec.poopCount=parseInt(document.getElementById('qr_poopCount').value)||null;
+    rec.poopColor=document.getElementById('qr_poopColor').value.trim();
+    rec.poopScore=selectedPoopScore||null;
+    rec.urineFlags=Array.from(document.querySelectorAll('#qr_urineFlags button.selected')).map(b=>b.textContent);
+    rec.vomitCount=parseInt(document.getElementById('qr_vomitCount').value)||null;
+    rec.vomitNote=document.getElementById('qr_vomitNote').value.trim();
+    rec.note=document.getElementById('qr_note').value.trim();
+    DB.excretions.push(rec);
+    selectedPoopScore=null; // 重置
+  }else if(type==='vaccine'){
+    rec.type=document.getElementById('qr_type').value.trim();
+    if(!rec.type){ toast('请输入疫苗类型'); return; }
+    rec.nextDue=document.getElementById('qr_nextDue').value;
+    rec.hospital=document.getElementById('qr_hospital').value.trim();
+    rec.note=document.getElementById('qr_note').value.trim();
+    DB.vaccines.push(rec);
+  }else if(type==='deworm'){
+    rec.type=document.getElementById('qr_type').value;
+    rec.drug=document.getElementById('qr_drug').value.trim();
+    rec.nextDue=document.getElementById('qr_nextDue').value;
+    rec.note=document.getElementById('qr_note').value.trim();
+    DB.deworms.push(rec);
+  }else if(type==='visit'){
+    rec.hospital=document.getElementById('qr_hospital').value.trim();
+    rec.complaint=document.getElementById('qr_complaint').value.trim();
+    rec.diagnosis=document.getElementById('qr_diagnosis').value.trim();
+    rec.prescription=document.getElementById('qr_prescription').value.trim();
+    rec.cost=parseFloat(document.getElementById('qr_cost').value)||null;
+    rec.note=document.getElementById('qr_note').value.trim();
+    rec.photo=pendingPhoto||null;
+    pendingPhoto=null;
+    DB.visits.push(rec);
+  }else if(type==='medication'){
+    rec.drug=document.getElementById('qr_drug').value.trim();
+    if(!rec.drug){ toast('请输入药名'); return; }
+    rec.dose=document.getElementById('qr_dose').value.trim();
+    rec.frequency=document.getElementById('qr_frequency').value.trim();
+    rec.startDate=document.getElementById('qr_startDate').value;
+    rec.endDate=document.getElementById('qr_endDate').value;
+    rec.purpose=document.getElementById('qr_purpose').value.trim();
+    DB.medications.push(rec);
+  }
+
+  saveData(); closeModal(); toast('已保存');
+  if(currentPetId && petId===currentPetId) renderPetDetail();
+  else if(document.getElementById('page-home').classList.contains('active')) renderHome();
+  else if(document.getElementById('page-timeline').classList.contains('active')) renderTimeline();
+}
+
+/* ---------- 删除单条记录 ---------- */
+function delRecord(store,id){
+  if(!confirm('确定删除这条记录？')) return;
+  DB[store]=DB[store].filter(r=>r.id!==id);
+  saveData();
+  if(currentPetId) renderPetDetail();
+  if(document.getElementById('page-home').classList.contains('active')) renderHome();
+  toast('已删除');
+}
+
+/* ============================================================
+   时间轴
+   ============================================================ */
+function renderTimeline(){
+  const sel=document.getElementById('timelinePetSelect');
+  if(DB.pets.length===0){
+    sel.innerHTML='<option>暂无宠物</option>';
+    document.getElementById('timelineContent').innerHTML='<div class="empty">还没有宠物</div>';
+    return;
+  }
+  // 保留当前选中
+  const current=sel.value&&getPet(sel.value)?sel.value:DB.pets[0].id;
+  sel.innerHTML=DB.pets.map(p=>`<option value="${p.id}" ${p.id===current?'selected':''}>${escapeHtml(p.name)}</option>`).join('');
+  const petId=sel.value||DB.pets[0].id;
+  const pet=getPet(petId);
+  const events=[];
+
+  DB.weights.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.date,icon:'⚖',text:`体重 ${fmtNum(r.weight)}kg${r.bcs?' · BCS '+r.bcs:''}${r.note?' · '+escapeHtml(r.note):''}`}));
+  DB.diets.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.date,icon:'🍽',text:`${escapeHtml(r.foodType||'')} ${r.amount?r.amount+'g':''}${r.water?' · 水'+r.water+'ml':''}`}));
+  DB.excretions.filter(r=>r.petId===petId).forEach(r=>{
+    const scoreMap={normal:'正常',soft:'偏软',loose:'稀',hard:'干硬'};
+    const parts=[];
+    if(r.poopCount) parts.push('便便'+r.poopCount+'次');
+    if(r.poopScore) parts.push(scoreMap[r.poopScore]||r.poopScore);
+    if(r.vomitCount) parts.push('呕吐'+r.vomitCount+'次');
+    events.push({date:r.date,icon:'💩',text:parts.join(' · ')||'排泄记录'});
+  });
+  DB.vaccines.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.date,icon:'💉',text:`疫苗 ${escapeHtml(r.type||'')}${r.nextDue?' · 下次'+r.nextDue:''}`}));
+  DB.deworms.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.date,icon:'🐛',text:`驱虫 ${escapeHtml(r.type||'')}${r.drug?' · '+escapeHtml(r.drug):''}${r.nextDue?' · 下次'+r.nextDue:''}`}));
+  DB.visits.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.date,icon:'🏥',text:`就诊 ${escapeHtml(r.hospital||'')}${r.diagnosis?' · '+escapeHtml(r.diagnosis):''}`}));
+  DB.medications.filter(r=>r.petId===petId).forEach(r=>events.push({date:r.startDate,icon:'💊',text:`用药 ${escapeHtml(r.drug||'')}${r.dose?' '+escapeHtml(r.dose):''}${r.frequency?' · '+escapeHtml(r.frequency):''}`}));
+
+  events.sort((a,b)=>b.date.localeCompare(a.date));
+  const content=document.getElementById('timelineContent');
+  if(events.length===0){ content.innerHTML='<div class="empty">该宠物暂无事件记录</div>'; return; }
+  content.innerHTML=`<div class="timeline">${events.map(e=>`
+    <div class="tl-item">
+      <div class="tl-icon">${e.icon}</div>
+      <div class="tl-body"><div class="tl-date">${e.date}</div>${e.text}</div>
+    </div>`).join('')}</div>`;
+}
+
+/* ============================================================
+   数据管理
+   ============================================================ */
+function renderDataStats(){
+  const el=document.getElementById('dataStats'); if(!el) return;
+  const counts=[
+    ['宠物',DB.pets.length],['体重',DB.weights.length],['饮食',DB.diets.length],
+    ['排泄',DB.excretions.length],['疫苗',DB.vaccines.length],['驱虫',DB.deworms.length],
+    ['就诊',DB.visits.length],['用药',DB.medications.length]
+  ];
+  el.innerHTML=counts.map(([k,v])=>`${k}：${v} 条`).join('　');
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='pet-health-backup-'+today()+'.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('已导出备份');
+}
+
+function importData(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(!d.pets||!Array.isArray(d.pets)) throw new Error('格式错误');
+      DB=Object.assign(emptyData(),d);
+      saveData(); renderHome(); renderDataStats();
+      toast('导入成功');
+    }catch(err){ toast('导入失败：文件格式不正确'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+
+function clearData(){
+  if(!confirm('确定清空所有数据？此操作不可恢复。')) return;
+  if(!confirm('再次确认：所有宠物和记录都将被删除！')) return;
+  DB=emptyData(); saveData();
+  renderHome(); renderDataStats();
+  toast('已清空');
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+renderHome();
+renderDataStats();
+</script>
+</body>
+</html>
